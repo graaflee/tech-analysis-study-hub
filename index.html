@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>技術分析學習系統｜12 週實戰進度與測驗</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- 左側導覽列 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">K</div>
+        <div>
+          <div class="brand-title">技術分析學習室</div>
+          <div class="brand-sub">技術分析影音課程・12 週系統計畫</div>
+        </div>
+      </div>
+
+      <div class="sidebar-progress">
+        <div class="sidebar-progress-head">
+          <span>總課程進度</span>
+          <strong id="sidebarProgressPct">0%</strong>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" id="sidebarProgressBar" style="width: 0%"></div>
+        </div>
+        <div class="sidebar-progress-meta" id="sidebarProgressCount">0 / 45 堂已完成</div>
+      </div>
+
+      <nav class="nav" aria-label="主導覽">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">📅</span>
+          <span>12 週學習總覽</span>
+        </button>
+        <button class="nav-item" data-view="courses">
+          <span class="nav-icon">🎬</span>
+          <span>課程教室（45 堂）</span>
+        </button>
+        <button class="nav-item" data-view="quiz">
+          <span class="nav-icon">📝</span>
+          <span>複習測驗中心</span>
+          <span class="nav-badge" id="wrongCountBadge" hidden>0</span>
+        </button>
+        <button class="nav-item" data-view="handbook">
+          <span class="nav-icon">📚</span>
+          <span>速查手冊與筆記</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-divider"></div>
+
+      <div class="sidebar-links">
+        <div class="sidebar-section-label">Google Drive 原始資源</div>
+        <a id="driveRootLink" class="resource-link" target="_blank" rel="noopener">
+          <span>📁 開啟影音集總資料夾</span>
+          <span class="ext-arrow">↗</span>
+        </a>
+        <a id="handoutPdfLink" class="resource-link" target="_blank" rel="noopener">
+          <span>📄 進階班完整講義（385頁）</span>
+          <span class="ext-arrow">↗</span>
+        </a>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn-ghost btn-sm" id="themeToggleBtn" title="切換淺色／深色模式">🌙 夜間模式</button>
+      </div>
+    </aside>
+
+    <!-- 主內容區 -->
+    <div class="main-wrap">
+      <!-- 行動版頂部列 -->
+      <header class="mobile-header">
+        <button class="icon-btn" id="mobileMenuBtn" aria-label="開啟選單">☰</button>
+        <span class="mobile-title">技術分析個人學習室</span>
+        <button class="icon-btn" id="mobileThemeBtn" aria-label="切換深色模式">🌙</button>
+      </header>
+
+      <main class="main-content">
+        <!-- ==================== VIEW 1: 12 週學習總覽 ==================== -->
+        <section class="view active" id="view-dashboard">
+          <div class="page-head">
+            <div>
+              <h1>12 週系統化學習總覽</h1>
+              <p class="subtitle">每天 ≤ 1 小時・每週約 5 小時（4 天看課＋1 天復盤）｜已有基礎・加強印象與系統串聯</p>
+            </div>
+            <div class="head-actions">
+              <button class="btn-primary" id="continueNextBtn">▶ 繼續下一堂課</button>
+            </div>
+          </div>
+
+          <!-- 頂部統計卡 -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-label">課程完成度</div>
+              <div class="kpi-value" id="kpiLessons">0 / 45</div>
+              <div class="kpi-sub" id="kpiLessonsPct">總進度 0%</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">每週復盤作業</div>
+              <div class="kpi-value" id="kpiReviews">0 / 12</div>
+              <div class="kpi-sub">Day 5 主動提取強化記憶</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">複習測驗熟練度</div>
+              <div class="kpi-value" id="kpiQuizScore">—</div>
+              <div class="kpi-sub" id="kpiQuizMeta">尚無作答紀錄（共 44 題）</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">累積學習時間</div>
+              <div class="kpi-value" id="kpiStudyMins">0 分鐘</div>
+              <div class="kpi-sub" id="kpiStudyToday">今日已學 0 分鐘（上限 60 分）</div>
+            </div>
+          </div>
+
+          <!-- 接下來要學 + 60 分鐘專注計時器 -->
+          <div class="hero-row">
+            <div class="card next-lesson-card" id="nextLessonCard">
+              <!-- JS 動態填入 -->
+            </div>
+
+            <div class="card timer-card">
+              <div class="card-head-row">
+                <div>
+                  <div class="eyebrow">每日專注控時</div>
+                  <h3>不超時學習計時器</h3>
+                </div>
+                <div class="timer-presets">
+                  <button class="chip active" data-mins="45">45分</button>
+                  <button class="chip" data-mins="60">60分</button>
+                </div>
+              </div>
+              <div class="timer-display" id="timerDisplay">45:00</div>
+              <div class="timer-controls">
+                <button class="btn-primary btn-sm" id="timerStartBtn">開始計時</button>
+                <button class="btn-secondary btn-sm" id="timerResetBtn">重設</button>
+                <button class="btn-ghost btn-sm" id="logQuickTimeBtn" title="手動記錄 30 分鐘學習時間">+30分</button>
+              </div>
+              <p class="timer-hint">建議節奏：看課 35～40 分鐘 ＋ 整理筆記或畫線復盤 15～20 分鐘。</p>
+            </div>
+          </div>
+
+          <!-- 三大模組進度總覽 -->
+          <div class="module-progress-grid" id="moduleProgressGrid"></div>
+
+          <!-- 12 週逐週課表 -->
+          <div class="section-head">
+            <div>
+              <h2>12 週逐週進度表</h2>
+              <p class="subtitle">點擊課程可直接開啟播放器與重點筆記；完成該週後記得勾選 Day 5 復盤並做階段測驗。</p>
+            </div>
+            <div class="week-filter-bar">
+              <button class="chip active" data-week-filter="all">全部 12 週</button>
+              <button class="chip" data-week-filter="pending">僅看進行中</button>
+            </div>
+          </div>
+
+          <div class="weeks-list" id="weeksList"></div>
+        </section>
+
+        <!-- ==================== VIEW 2: 課程教室 ==================== -->
+        <section class="view" id="view-courses">
+          <div class="page-head">
+            <div>
+              <h1>課程教室（全 45 堂）</h1>
+              <p class="subtitle">依模組與學習狀態篩選，點擊任一堂即可於網頁內觀看影片、對照講義頁碼與撰寫個人筆記。</p>
+            </div>
+          </div>
+
+          <div class="toolbar card">
+            <div class="filter-group" id="courseModuleFilter">
+              <button class="chip active" data-module="all">全部模組 (45)</button>
+              <button class="chip" data-module="basic1">基礎班(上) (13)</button>
+              <button class="chip" data-module="basic2">基礎班(下) (19)</button>
+              <button class="chip" data-module="advanced">進階班 (13)</button>
+            </div>
+            <div class="toolbar-right">
+              <select id="courseStatusFilter" class="select-input" aria-label="篩選學習狀態">
+                <option value="all">全部狀態</option>
+                <option value="todo">尚未完成</option>
+                <option value="done">已完成</option>
+                <option value="starred">已收藏重點</option>
+                <option value="noted">已有筆記</option>
+              </select>
+              <input type="search" id="courseSearchInput" class="search-input" placeholder="搜尋課名、關鍵字（如 MACD、扣抵、夜星）..." />
+            </div>
+          </div>
+
+          <div class="courses-grid" id="coursesGrid"></div>
+        </section>
+
+        <!-- ==================== VIEW 3: 複習測驗中心 ==================== -->
+        <section class="view" id="view-quiz">
+          <div class="page-head">
+            <div>
+              <h1>複習測驗中心（44 題精選實戰題庫）</h1>
+              <p class="subtitle">透過主動提取（Active Recall）強化記憶！每題均附觀念解析與講義對應頁碼，答錯自動收進錯題本。</p>
+            </div>
+          </div>
+
+          <!-- 測驗大廳 -->
+          <div id="quizLobby">
+            <div class="quiz-special-row">
+              <div class="card quiz-hero-card">
+                <div class="eyebrow">系統整合驗收</div>
+                <h3>全套綜合模擬考（隨機 15 題）</h3>
+                <p>跨基礎班(上)(下)與進階班 45 堂隨機抽題，快速檢視整體系統觀念是否有盲點。</p>
+                <button class="btn-primary" id="startMixedQuizBtn">開始綜合模擬考</button>
+              </div>
+              <div class="card quiz-hero-card accent-warn">
+                <div class="eyebrow">弱點加強專區</div>
+                <h3>錯題重練模式（目前 <span id="wrongBankCount">0</span> 題）</h3>
+                <p>自動彙整曾經答錯的題目，答對後即自動移出错題本，直到全部觀念熟透！</p>
+                <button class="btn-secondary" id="startWrongQuizBtn">開始錯題重練</button>
+              </div>
+            </div>
+
+            <h2 class="sub-section-title">依課程階段分區練習</h2>
+            <div class="quiz-cat-grid" id="quizCategoryGrid"></div>
+          </div>
+
+          <!-- 測驗作答畫面 -->
+          <div id="quizRunner" hidden>
+            <div class="card quiz-stage">
+              <div class="quiz-stage-top">
+                <div>
+                  <span class="pill" id="quizRunnerTitle">測驗進行中</span>
+                  <span class="quiz-progress-text" id="quizProgressText">第 1 / 10 題</span>
+                </div>
+                <button class="btn-ghost btn-sm" id="exitQuizBtn">← 返回測驗大廳</button>
+              </div>
+
+              <div class="progress-bar thin">
+                <div class="progress-fill" id="quizProgressBar" style="width: 0%"></div>
+              </div>
+
+              <div class="quiz-ref-tag" id="quizLessonRef"></div>
+              <h3 class="quiz-question" id="quizQuestionText"></h3>
+              <div class="quiz-options" id="quizOptions"></div>
+
+              <div class="quiz-feedback" id="quizFeedback" hidden>
+                <div class="quiz-feedback-title" id="quizFeedbackTitle"></div>
+                <p id="quizFeedbackExp"></p>
+              </div>
+
+              <div class="quiz-stage-actions">
+                <button class="btn-primary" id="quizNextBtn" hidden>下一題 →</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 測驗結算畫面 -->
+          <div id="quizResult" hidden>
+            <div class="card quiz-result-card">
+              <div class="eyebrow">測驗完成</div>
+              <div class="result-score-big" id="resultScoreBig">90%</div>
+              <p class="result-summary" id="resultSummary"></p>
+              <div class="result-actions">
+                <button class="btn-primary" id="retrySameQuizBtn">再測一次</button>
+                <button class="btn-secondary" id="backToLobbyBtn">返回測驗大廳</button>
+              </div>
+              <div class="result-review-list" id="resultReviewList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: 速查手冊與筆記 ==================== -->
+        <section class="view" id="view-handbook">
+          <div class="page-head">
+            <div>
+              <h1>實戰速查手冊・個人筆記與備份</h1>
+              <p class="subtitle">濃縮自進階班 385 頁講義的 6 大高頻規則卡，並彙整你所有的課堂個人筆記與進度備份。</p>
+            </div>
+          </div>
+
+          <h2 class="sub-section-title">技術分析 6 大核心速查卡</h2>
+          <div class="cheat-grid" id="cheatSheetGrid"></div>
+
+          <div class="section-head" style="margin-top: 2rem;">
+            <div>
+              <h2>我的課堂筆記總覽</h2>
+              <p class="subtitle">在課程播放器中寫下的所有筆記都會彙整於此，可隨時匯出為 Markdown 留存。</p>
+            </div>
+            <button class="btn-secondary btn-sm" id="exportNotesMdBtn">⬇ 匯出筆記 (.md)</button>
+          </div>
+          <div class="notes-overview" id="notesOverview"></div>
+
+          <div class="card backup-card">
+            <div>
+              <h3>學習資料備份與還原</h3>
+              <p class="subtitle">你的完成進度、筆記、測驗成績與錯題本皆自動保存在本機瀏覽器中。建議定期匯出 JSON 備份，換電腦或清除瀏覽器資料也不怕遺失。</p>
+            </div>
+            <div class="backup-actions">
+              <button class="btn-secondary btn-sm" id="exportBackupBtn">⬇ 匯出進度備份 (.json)</button>
+              <label class="btn-secondary btn-sm file-btn">
+                ⬆ 匯入進度還原
+                <input type="file" id="importBackupInput" accept="application/json" hidden />
+              </label>
+              <button class="btn-danger-ghost btn-sm" id="resetProgressBtn">重置全部紀錄</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ==================== 課程播放器與筆記 Modal ==================== -->
+  <div class="modal-backdrop" id="lessonModal" hidden aria-modal="true" role="dialog">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="pill" id="modalModuleBadge"></span>
+          <span class="pill pill-outline" id="modalWeekBadge"></span>
+          <h2 id="modalLessonTitle"></h2>
+        </div>
+        <div class="modal-header-actions">
+          <button class="icon-btn" id="modalStarBtn" title="收藏重點課程">☆</button>
+          <button class="btn-success btn-sm" id="modalToggleDoneBtn">✓ 標記已完成</button>
+          <button class="icon-btn" id="modalCloseBtn" aria-label="關閉">✕</button>
+        </div>
+      </div>
+
+      <div class="modal-body">
+        <div class="player-column">
+          <div class="player-toolbar">
+            <div class="file-tabs" id="modalFileTabs"></div>
+            <div class="player-links">
+              <a class="btn-secondary btn-xs" id="modalDriveOpenLink" target="_blank" rel="noopener">↗ Google Drive 新分頁觀看（支援倍速）</a>
+              <a class="btn-secondary btn-xs" id="modalHandoutLink" target="_blank" rel="noopener" hidden>📄 開啟講義 PDF</a>
+            </div>
+          </div>
+
+          <div class="video-frame-wrap">
+            <iframe id="modalVideoFrame" allow="autoplay; fullscreen" allowfullscreen loading="lazy" title="課程影片播放器"></iframe>
+          </div>
+          <p class="player-tip">
+            💡 若內嵌播放器提示登入或受瀏覽器第三方 Cookie 限制無法載入，請直接點擊上方「<strong>Google Drive 新分頁觀看</strong>」，即可使用原生倍速（1.25x / 1.5x）與全螢幕播放，並回到本頁勾選進度與記筆記。
+          </p>
+
+          <div class="modal-nav-row">
+            <button class="btn-ghost btn-sm" id="modalPrevBtn">← 上一堂課</button>
+            <button class="btn-ghost btn-sm" id="modalQuizJumpBtn">📝 前往本階段測驗</button>
+            <button class="btn-ghost btn-sm" id="modalNextBtn">下一堂課 →</button>
+          </div>
+        </div>
+
+        <div class="notes-column">
+          <div class="summary-box">
+            <div class="summary-head">
+              <strong>本課核心重點</strong>
+              <span class="slide-badge" id="modalSlideBadge" hidden></span>
+            </div>
+            <p class="summary-desc" id="modalLessonSummary"></p>
+            <ul class="key-points-list" id="modalKeyPoints"></ul>
+          </div>
+
+          <div class="note-editor-box">
+            <div class="note-editor-head">
+              <label for="modalNoteInput"><strong>我的學習筆記</strong></label>
+              <span class="save-status" id="noteSaveStatus">自動儲存</span>
+            </div>
+            <textarea id="modalNoteInput" rows="8" placeholder="記錄這一課的心得、看盤軟體復盤觀察、或特別想記住的口訣與停損規則..."></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知 -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
