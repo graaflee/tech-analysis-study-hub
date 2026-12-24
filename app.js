@@ -41,6 +41,7 @@
   let lastAutoPullMs = 0;
   let currentView = "dashboard";
   let weekFilter = "all";
+  let handbookFilter = "all";
   let courseFilters = { module: "all", status: "all", query: "" };
   let activeModalLessonId = null;
   let activeModalFileIndex = 0;
@@ -586,15 +587,29 @@
     $("modalVideoFrame").src = drivePreviewUrl(activeFile.id);
 
     const handoutLink = $("modalHandoutLink");
+    const basicHandoutBtn = $("modalBasicHandoutBtn");
     const slideBadge = $("modalSlideBadge");
+    const matchedBasicSheet = DATA.cheatSheets.find(
+      (cs) => cs.tier === "basic" && Array.isArray(cs.lessonRange) && cs.lessonRange.includes(lessonId)
+    );
+
     if (lesson.slides) {
       handoutLink.hidden = false;
       handoutLink.href = driveViewUrl(DATA.handoutPdf.id);
       handoutLink.textContent = `📄 開啟講義 PDF（${lesson.slides}）`;
+      basicHandoutBtn.hidden = true;
       slideBadge.hidden = false;
       slideBadge.textContent = `講義頁碼 ${lesson.slides}`;
+    } else if (matchedBasicSheet) {
+      handoutLink.hidden = true;
+      basicHandoutBtn.hidden = false;
+      basicHandoutBtn.dataset.sheetId = matchedBasicSheet.id;
+      basicHandoutBtn.textContent = `📘 圖文重點卡：${matchedBasicSheet.title.split("、")[0]}`;
+      slideBadge.hidden = false;
+      slideBadge.textContent = "含自製圖文講義";
     } else {
       handoutLink.hidden = true;
+      basicHandoutBtn.hidden = true;
       slideBadge.hidden = true;
     }
 
@@ -872,17 +887,31 @@
   }
 
   // ==================== View 4: Handbook, Notes & Backup ====================
-  function renderHandbook() {
+  function renderHandbook(highlightSheetId = null) {
     renderGlobalStats();
 
-    $("cheatSheetGrid").innerHTML = DATA.cheatSheets
+    $("handbookTierFilter").querySelectorAll(".chip").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.tier === handbookFilter);
+    });
+
+    const filteredSheets = DATA.cheatSheets.filter(
+      (cs) => handbookFilter === "all" || cs.tier === handbookFilter
+    );
+
+    $("cheatSheetGrid").innerHTML = filteredSheets
       .map(
         (cs) => `
-          <div class="card cheat-card">
+          <div class="card cheat-card ${highlightSheetId === cs.id ? "highlight-flash" : ""}" id="${escapeHtml(cs.id)}">
             <div class="cheat-head">
-              <h3>${escapeHtml(cs.title)}</h3>
+              <div>
+                <span class="pill ${cs.tier === "basic" ? "" : "pill-heavy"}" style="margin-bottom:6px;">
+                  ${cs.tier === "basic" ? "📘 基礎班圖文講義" : "📕 進階班實戰速查"}
+                </span>
+                <h3>${escapeHtml(cs.title)}</h3>
+              </div>
               <span class="pill pill-outline">${escapeHtml(cs.slides)}</span>
             </div>
+            ${cs.svg ? `<div class="cheat-svg-wrap">${cs.svg}</div>` : ""}
             ${cs.items
               .map(
                 (it) => `
@@ -897,6 +926,16 @@
         `
       )
       .join("");
+
+    if (highlightSheetId) {
+      requestAnimationFrame(() => {
+        const target = $(highlightSheetId);
+        if (target) {
+          target.scrollIntoView({ behavior: "smooth", block: "center" });
+          setTimeout(() => target.classList.remove("highlight-flash"), 2600);
+        }
+      });
+    }
 
     const notedLessons = DATA.lessons.filter((l) => state.notes[l.id] && state.notes[l.id].trim());
     const notesEl = $("notesOverview");
@@ -1547,6 +1586,13 @@
       switchView("quiz");
       startQuiz(cat);
     });
+    $("modalBasicHandoutBtn").addEventListener("click", () => {
+      const sheetId = $("modalBasicHandoutBtn").dataset.sheetId;
+      closeLessonModal();
+      handbookFilter = "basic";
+      switchView("handbook");
+      renderHandbook(sheetId);
+    });
 
     let noteSaveTimeout = null;
     $("modalNoteInput").addEventListener("input", (e) => {
@@ -1579,6 +1625,12 @@
     });
 
     // Handbook & backup controls
+    $("handbookTierFilter").querySelectorAll(".chip").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        handbookFilter = btn.dataset.tier;
+        renderHandbook();
+      });
+    });
     $("exportNotesMdBtn").addEventListener("click", exportNotesMarkdown);
     $("exportBackupBtn").addEventListener("click", exportBackupJson);
     $("importBackupInput").addEventListener("change", (e) => {

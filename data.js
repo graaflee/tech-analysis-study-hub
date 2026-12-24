@@ -1561,11 +1561,228 @@ window.COURSE_DATA = {
     }
   ],
 
-  // ==================== 實戰速查手冊（直接提煉自 385 頁進階班講義） ====================
+  // ==================== 實戰速查手冊（基礎班 6 大圖文重點卡 ＋ 進階班 6 大速查卡） ====================
   cheatSheets: [
+    // ---------- 基礎班圖文重點卡（6 張，含 SVG 示意圖） ----------
+    {
+      id: "cs-basic-wave",
+      tier: "basic",
+      title: "基礎一、畫轉折波與多空趨勢轉換",
+      slides: "基礎班(上) 第 1～10 課",
+      lessonRange: ["b1-01", "b1-02", "b1-03", "b1-04", "b1-05", "b1-06", "b1-07", "b1-08", "b1-09", "b1-10"],
+      svg: `<svg viewBox="0 0 420 138" class="cheat-svg" role="img" aria-label="轉折波與多空趨勢轉換示意圖">
+        <line x1="16" y1="118" x2="404" y2="118" stroke="var(--border)" stroke-width="1"/>
+        <!-- 空頭波 -->
+        <polyline points="24,38 56,82 82,62 114,104" fill="none" stroke="var(--success)" stroke-width="2.5" stroke-linejoin="round"/>
+        <text x="24" y="28" fill="var(--success)" font-size="10" font-weight="700">空頭：頭頭低、底底低</text>
+        <!-- 空轉多確認線 -->
+        <line x1="82" y1="62" x2="188" y2="62" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <polyline points="114,104 142,76 164,92 204,46 232,68 278,24" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="164" cy="92" r="3.5" fill="var(--accent)"/>
+        <text x="148" y="109" fill="var(--accent)" font-size="9.5" font-weight="700">底底高</text>
+        <circle cx="190" cy="62" r="4" fill="var(--primary)"/>
+        <text x="172" y="55" fill="var(--primary)" font-size="9.5" font-weight="700">過前高=轉多確認</text>
+        <text x="218" y="18" fill="var(--accent)" font-size="10" font-weight="700">多頭：頭頭高、底底高</text>
+        <!-- 多轉空確認 -->
+        <line x1="232" y1="68" x2="368" y2="68" stroke="var(--success)" stroke-width="1.2" stroke-dasharray="4 3"/>
+        <polyline points="278,24 312,68 336,44 388,100" fill="none" stroke="var(--success)" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="336" cy="44" r="3.5" fill="var(--success)"/>
+        <text x="342" y="42" fill="var(--success)" font-size="9.5" font-weight="700">頭頭低</text>
+        <circle cx="358" cy="68" r="4" fill="var(--primary)"/>
+        <text x="314" y="84" fill="var(--primary)" font-size="9.5" font-weight="700">破前低=轉空確認</text>
+      </svg>`,
+      items: [
+        { label: "畫轉折波核心", text: "把每日 K 線簡化成清晰的『波峰（轉折高點）』與『波谷（轉折低點）』，作為趨勢與停損防守點的唯一客觀依據。" },
+        { label: "三種走勢定義", text: "【多頭】頭頭高、底底高（只做多）；【空頭】頭頭低、底底低（只做空或觀望）；【盤整】高不過高、低不破低（鎖股等待表態，區間內不出手）。" },
+        { label: "趨勢改變兩步確認", text: "【空轉多】先出現不破前低（底底高）→ 再帶量收盤突破前高（頭頭高）確認；【多轉空】先出現不過前高（頭頭低）→ 再跌破前低（底底低）確認。" }
+      ]
+    },
+    {
+      id: "cs-basic-sr",
+      tier: "basic",
+      title: "基礎二、走勢圖八大支撐與壓力",
+      slides: "基礎班(上) 第 11～13 課",
+      lessonRange: ["b1-11", "b1-12", "b1-13"],
+      svg: `<svg viewBox="0 0 420 138" class="cheat-svg" role="img" aria-label="壓力轉支撐與多維支撐壓力示意圖">
+        <!-- 水平頸線 / 壓力轉支撐 -->
+        <line x1="20" y1="68" x2="395" y2="68" stroke="var(--primary)" stroke-width="1.8" stroke-dasharray="5 3"/>
+        <text x="24" y="61" fill="var(--primary)" font-size="10" font-weight="700">原前高壓力線（突破後轉為支撐）</text>
+        <!-- 上升切線 -->
+        <line x1="92" y1="114" x2="386" y2="54" stroke="var(--accent)" stroke-width="1.5"/>
+        <text x="312" y="106" fill="var(--accent)" font-size="9.5" font-weight="700">上升切線／均線支撐</text>
+        <!-- 走勢折線 -->
+        <polyline points="28,104 68,70 96,110 144,70 176,96 226,40 258,68 320,24 378,34" fill="none" stroke="var(--text)" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- 突破與回測點 -->
+        <circle cx="198" cy="68" r="4" fill="var(--accent)"/>
+        <text x="180" y="54" fill="var(--accent)" font-size="9.5" font-weight="700">帶量突破</text>
+        <circle cx="258" cy="68" r="4.5" fill="var(--success)"/>
+        <text x="242" y="88" fill="var(--success)" font-size="9.5" font-weight="700">回測不破（共振買點）</text>
+        <!-- 缺口方塊 -->
+        <rect x="206" y="47" width="16" height="10" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1"/>
+        <text x="227" y="55" fill="var(--warn)" font-size="9" font-weight="700">跳空缺口</text>
+      </svg>`,
+      items: [
+        { label: "靜態支撐壓力（1～4）", text: "①前波高點／低點 ②盤整箱型上緣／下緣 ③型態頸線（M頭、W底、頭肩） ④跳空缺口邊緣（向上缺口下緣有撐、向下缺口上緣有壓）。" },
+        { label: "動態與籌碼支撐壓力（5～8）", text: "⑤移動平均線（MA5/10/20/60） ⑥上升／下降切線 ⑦爆大量關鍵 K 線的高低點（主力成本線） ⑧整數關卡與歷史密集成交區。" },
+        { label: "實戰兩大定律", text: "【角色互換】有效突破壓力後轉為支撐、跌破支撐後轉為壓力；【多重共振】若前高頸線＋月線＋切線重疊在同一價位，防守力道最強，進場風報比最佳。" }
+      ]
+    },
+    {
+      id: "cs-basic-kline",
+      tier: "basic",
+      title: "基礎三、長紅／長黑 K 的 7 大位置與變盤線",
+      slides: "基礎班(下) 第 1～8 課",
+      lessonRange: ["b2-01", "b2-02", "b2-03", "b2-04", "b2-05", "b2-06", "b2-07", "b2-08"],
+      svg: `<svg viewBox="0 0 420 138" class="cheat-svg" role="img" aria-label="紅黑K線結構與高檔低檔變盤線示意圖">
+        <!-- 紅K結構 -->
+        <line x1="48" y1="22" x2="48" y2="112" stroke="var(--accent)" stroke-width="2"/>
+        <rect x="37" y="40" width="22" height="52" fill="var(--accent)" rx="2"/>
+        <text x="66" y="44" fill="var(--text-muted)" font-size="9">收盤</text>
+        <text x="66" y="92" fill="var(--text-muted)" font-size="9">開盤</text>
+        <text x="34" y="128" fill="var(--accent)" font-size="9.5" font-weight="700">長紅K</text>
+        <!-- 黑K結構 -->
+        <line x1="122" y1="22" x2="122" y2="112" stroke="var(--success)" stroke-width="2"/>
+        <rect x="111" y="40" width="22" height="52" fill="var(--success)" rx="2"/>
+        <text x="140" y="44" fill="var(--text-muted)" font-size="9">開盤</text>
+        <text x="140" y="92" fill="var(--text-muted)" font-size="9">收盤</text>
+        <text x="108" y="128" fill="var(--success)" font-size="9.5" font-weight="700">長黑K</text>
+        <!-- 分隔線 -->
+        <line x1="176" y1="16" x2="176" y2="126" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3"/>
+        <!-- 常見變盤線 -->
+        <text x="192" y="22" fill="var(--primary)" font-size="10" font-weight="700">常見高低檔變盤線（重點看次日確認）</text>
+        <!-- 十字 -->
+        <line x1="210" y1="40" x2="210" y2="96" stroke="var(--text)" stroke-width="2"/>
+        <line x1="199" y1="68" x2="221" y2="68" stroke="var(--text)" stroke-width="2.5"/>
+        <text x="194" y="114" fill="var(--text-muted)" font-size="9.5">十字線</text>
+        <!-- 墓碑/倒鎚 -->
+        <line x1="272" y1="38" x2="272" y2="92" stroke="var(--accent)" stroke-width="2"/>
+        <rect x="262" y="84" width="20" height="9" fill="var(--accent)"/>
+        <text x="252" y="114" fill="var(--text-muted)" font-size="9.5">墓碑/倒鎚</text>
+        <!-- 長T/鎚子 -->
+        <line x1="334" y1="42" x2="334" y2="98" stroke="var(--success)" stroke-width="2"/>
+        <rect x="324" y="42" width="20" height="9" fill="var(--success)"/>
+        <text x="314" y="114" fill="var(--text-muted)" font-size="9.5">長T/鎚子</text>
+        <!-- 紡錘 -->
+        <line x1="390" y1="38" x2="390" y2="98" stroke="var(--text)" stroke-width="2"/>
+        <rect x="382" y="58" width="16" height="20" fill="var(--text)"/>
+        <text x="374" y="114" fill="var(--text-muted)" font-size="9.5">紡錘線</text>
+      </svg>`,
+      items: [
+        { label: "核心鐵律：位置決定意義", text: "切忌見紅就追、見黑就殺！同一根長紅或長黑，出現在低檔起漲、中繼整理、高檔急漲或空頭下跌中，操作策略完全不同。" },
+        { label: "長紅 K 7 大位置速查", text: "①低檔打底轉強 ②盤整上緣突破（買點） ③多頭回檔結束（買點） ④多頭中繼推進 ⑤急漲高檔爆天量（警戒出貨） ⑥空頭反彈中（易失敗勿追） ⑦過關鍵壓力線（真突破）。" },
+        { label: "長黑 K 7 大位置速查", text: "①高檔爆量長黑（強烈逃命） ②多頭破線起跌 ③盤整下緣跌破（空點） ④多頭中繼洗盤（看後續是否該回不回） ⑤空頭反彈結束 ⑥空頭急殺趕底 ⑦遇壓長黑吞噬。" },
+        { label: "變盤線與 V 轉提醒", text: "十字/墓碑/長T/鎚子/紡錘線皆屬『止漲或止跌徵兆』，必須看【次日走勢確認】；V 型反轉急跌搶反彈屬逆勢短線，務必嚴守破低停損並見好就收。" }
+      ]
+    },
+    {
+      id: "cs-basic-ma",
+      tier: "basic",
+      title: "基礎四、均線扣抵、排列、交叉與糾結",
+      slides: "基礎班(下) 第 9～14 課",
+      lessonRange: ["b2-09", "b2-10", "b2-11", "b2-12", "b2-13", "b2-14"],
+      svg: `<svg viewBox="0 0 420 138" class="cheat-svg" role="img" aria-label="均線糾結發散與多頭排列示意圖">
+        <!-- 糾結區背景 -->
+        <rect x="24" y="66" width="136" height="28" rx="6" fill="var(--warn-soft)" stroke="var(--warn)" stroke-width="1" stroke-dasharray="4 2"/>
+        <text x="40" y="58" fill="var(--warn)" font-size="10" font-weight="700">均線糾結壓縮（成本一致）</text>
+        <!-- MA60 -->
+        <path d="M 24,84 C 80,82 140,84 190,82 C 260,79 330,72 396,62" fill="none" stroke="#D97706" stroke-width="1.8"/>
+        <!-- MA20 -->
+        <path d="M 24,80 C 80,79 140,80 185,76 C 250,68 320,54 396,42" fill="none" stroke="#C026D3" stroke-width="2"/>
+        <!-- MA10 -->
+        <path d="M 24,78 C 80,82 140,77 180,70 C 245,56 315,38 396,26" fill="none" stroke="#0891B2" stroke-width="2"/>
+        <!-- MA5 -->
+        <path d="M 24,75 C 80,74 140,76 176,62 C 240,42 310,24 396,14" fill="none" stroke="var(--accent)" stroke-width="2.2"/>
+        <!-- 發散標記 -->
+        <circle cx="176" cy="64" r="4" fill="var(--accent)"/>
+        <text x="166" y="108" fill="var(--primary)" font-size="9.5" font-weight="700">帶量長紅發散 → 四線多排</text>
+        <text x="352" y="18" fill="var(--accent)" font-size="9" font-weight="700">MA5</text>
+        <text x="352" y="34" fill="#0891B2" font-size="9" font-weight="700">MA10</text>
+        <text x="352" y="50" fill="#C026D3" font-size="9" font-weight="700">MA20</text>
+        <text x="352" y="72" fill="#D97706" font-size="9" font-weight="700">MA60</text>
+        <text x="24" y="126" fill="var(--text-muted)" font-size="9.5">扣抵法則：今日收盤 &gt; N 日前扣抵價 → 均線上彎助漲；反之則下彎成壓</text>
+      </svg>`,
+      items: [
+        { label: "移動扣抵預判轉折", text: "N 日均線＝近 N 天收盤平均。比較『今日收盤價 vs. N 天前扣抵價』：扣抵低值區時均線易翻揚助漲；進入扣抵高值區若股價不續強，均線極易下彎反壓。" },
+        { label: "平均成本與均線排列", text: "股價站上均線＝持股人平均獲利（回測有撐）。標準多排為『MA5 > MA10 > MA20 > MA60 且同步向上』；空排則完全相反。" },
+        { label: "真假交叉與糾結爆發", text: "盤整區的金叉／死叉常為騙線；長均線仍陡峭向下時短金叉多屬反彈。唯有『長期均線糾結後帶量長紅發散成多排』，才是最具爆發力的起漲結構。" },
+        { label: "可長可短紀律", text: "短線依 MA5、中長線依 MA20/60，進場前就決定週期，絕不把『短線套牢』硬拗成『長線投資』。" }
+      ]
+    },
+    {
+      id: "cs-basic-trendline",
+      tier: "basic",
+      title: "基礎五、切線畫法與 4 大實戰功能",
+      slides: "基礎班(下) 第 15 課",
+      lessonRange: ["b2-15"],
+      svg: `<svg viewBox="0 0 420 138" class="cheat-svg" role="img" aria-label="上升切線與下降切線畫法示意圖">
+        <!-- 左半：上升切線 -->
+        <text x="20" y="18" fill="var(--accent)" font-size="10" font-weight="700">上升切線（連底底高轉折低點）</text>
+        <polyline points="26,108 62,70 84,90 128,44 150,64 176,34 196,76" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round"/>
+        <line x1="20" y1="112" x2="198" y2="48" stroke="var(--accent)" stroke-width="2"/>
+        <circle cx="26" cy="108" r="3.5" fill="var(--accent)"/>
+        <circle cx="84" cy="90" r="3.5" fill="var(--accent)"/>
+        <circle cx="150" cy="64" r="3.5" fill="var(--accent)"/>
+        <circle cx="187" cy="52" r="4" fill="var(--success)"/>
+        <text x="148" y="106" fill="var(--success)" font-size="9.5" font-weight="700">跌破切線=轉弱警訊</text>
+        <!-- 中線 -->
+        <line x1="214" y1="14" x2="214" y2="128" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3"/>
+        <!-- 右半：下降切線 -->
+        <text x="228" y="18" fill="var(--success)" font-size="10" font-weight="700">下降切線（連頭頭低轉折高點）</text>
+        <polyline points="232,34 264,76 286,52 322,96 344,72 368,104 398,56" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round"/>
+        <line x1="226" y1="30" x2="402" y2="92" stroke="var(--success)" stroke-width="2"/>
+        <circle cx="232" cy="34" r="3.5" fill="var(--success)"/>
+        <circle cx="286" cy="52" r="3.5" fill="var(--success)"/>
+        <circle cx="344" cy="72" r="3.5" fill="var(--success)"/>
+        <circle cx="384" cy="84" r="4" fill="var(--accent)"/>
+        <text x="316" y="116" fill="var(--accent)" font-size="9.5" font-weight="700">帶量突破=轉強訊號</text>
+      </svg>`,
+      items: [
+        { label: "標準畫法", text: "【上升切線】連接起漲低點與後續不破前低的轉折低點；【下降切線】連接起跌高點與後續不過前高的轉折高點；觸點越多、時間越長，效力越強。" },
+        { label: "功能 1 & 2（方向與支撐壓力）", text: "一眼辨識趨勢方向與上漲斜率；多頭回測上升切線不破是低風險買點，空頭反彈碰下降切線不過是反壓賣點。" },
+        { label: "功能 3 & 4（提早預警與長線選股）", text: "有效跌破上升切線／帶量突破下降切線，常早於均線交叉發出轉折警訊；進階長線選股中，『月線紅 K 突破長期下降切線』即是大波段關鍵條件。" }
+      ]
+    },
+    {
+      id: "cs-basic-volume",
+      tier: "basic",
+      title: "基礎六、價量背離、五大量型與停利檢核",
+      slides: "基礎班(下) 第 16～19 課",
+      lessonRange: ["b2-16", "b2-17", "b2-18", "b2-19"],
+      svg: `<svg viewBox="0 0 420 138" class="cheat-svg" role="img" aria-label="健康量價與高檔價量背離示意圖">
+        <!-- 價格曲線（高點墊高） -->
+        <text x="18" y="16" fill="var(--primary)" font-size="10" font-weight="700">價格頭頭高 vs. 成交量頭頭低（趨勢價量背離警戒）</text>
+        <polyline points="26,76 74,48 106,62 162,36 196,52 258,26 300,48 346,34 390,74" fill="none" stroke="var(--text)" stroke-width="2" stroke-linejoin="round"/>
+        <line x1="74" y1="45" x2="258" y2="23" stroke="var(--accent)" stroke-width="1.3" stroke-dasharray="4 2"/>
+        <text x="128" y="29" fill="var(--accent)" font-size="9" font-weight="700">價創高 ↗</text>
+        <!-- 分隔 -->
+        <line x1="18" y1="84" x2="402" y2="84" stroke="var(--border)" stroke-width="1"/>
+        <!-- 量柱：健康放量 → 漸縮背離 → 高檔爆黑出貨 -->
+        <rect x="64" y="90" width="12" height="36" fill="var(--accent)" rx="1"/>
+        <rect x="82" y="102" width="12" height="24" fill="var(--accent)" rx="1"/>
+        <rect x="100" y="114" width="12" height="12" fill="var(--success)" rx="1"/>
+        <rect x="154" y="96" width="12" height="30" fill="var(--accent)" rx="1"/>
+        <rect x="190" y="115" width="12" height="11" fill="var(--success)" rx="1"/>
+        <rect x="250" y="104" width="12" height="22" fill="var(--accent)" rx="1"/>
+        <rect x="294" y="112" width="12" height="14" fill="var(--success)" rx="1"/>
+        <rect x="342" y="88" width="12" height="38" fill="var(--success)" rx="1"/>
+        <line x1="70" y1="88" x2="256" y2="102" stroke="var(--success)" stroke-width="1.4" stroke-dasharray="4 2"/>
+        <text x="158" y="94" fill="var(--success)" font-size="9" font-weight="700">量遞減 ↘（背離）</text>
+        <text x="322" y="135" fill="var(--success)" font-size="9" font-weight="700">高檔爆黑出貨量</text>
+        <text x="36" y="135" fill="var(--accent)" font-size="9" font-weight="700">進貨量/量縮回檔</text>
+      </svg>`,
+      items: [
+        { label: "進貨量 vs. 出貨量", text: "【進貨量】低檔打底或剛突破盤整時的紅 K 放量（主力吃貨）；【出貨量】大漲高檔爆巨量卻收長黑、長上影或變盤線（主力倒貨）。" },
+        { label: "換手・止跌・壓力量", text: "【換手量】多頭中繼爆量震盪不破撐且後續過高；【止跌量】空頭低檔爆巨量不跌或縮至窒息量；【壓力量】上漲碰前高爆量卻過不去，易拉回整理。" },
+        { label: "兩種價量背離", text: "【行進背離】單波上漲中量縮（留意短線震盪）；【趨勢背離】波段頭頭高但量峰頭頭低（追價無力，提防反轉，搭配破線出場）。" },
+        { label: "基礎班 4 維度看圖順序", text: "打開任何走勢圖依序檢核：①趨勢與轉折波 → ②支撐壓力與切線 → ③均線排列與扣抵 → ④K 線位置與量價，最後嚴守停損與停利紀律。" }
+      ]
+    },
+
+    // ---------- 進階班實戰速查卡（6 張，對應 385 頁講義） ----------
     {
       id: "cs-principles",
-      title: "一、基本操作 3 原則（順勢・定期・定法）",
+      tier: "advanced",
+      title: "進階一、基本操作 3 原則（順勢・定期・定法）",
       slides: "講義 2-2 ~ 2-9",
       items: [
         { label: "順勢而為（5 層次）", text: "順盤中氛圍 → 順個股趨勢 → 順類股趨勢 → 順台股趨勢 → 順國際趨勢（多頭做多、空頭做空）。" },
@@ -1576,7 +1793,8 @@ window.COURSE_DATA = {
     },
     {
       id: "cs-lock",
-      title: "二、守株待兔：做多 vs. 做空鎖股 6 位置",
+      tier: "advanced",
+      title: "進階二、守株待兔：做多 vs. 做空鎖股 6 位置",
       slides: "講義 3-2 ~ 3-11",
       items: [
         { label: "做多 6 位置", text: "①空頭低檔等打底＋均線多排 ②多頭上漲等回檔 ③多頭回檔等上漲（不破月線、不破前低） ④多頭盤整等突破 ⑤型態出現等確認 ⑥多頭大量黑K不跌等被紅K突破。" },
@@ -1586,7 +1804,8 @@ window.COURSE_DATA = {
     },
     {
       id: "cs-ma5",
-      title: "三、MA5 短線做多 7 大操作守則",
+      tier: "advanced",
+      title: "進階三、MA5 短線做多 7 大操作守則",
       slides: "講義 4-6 ~ 4-12",
       items: [
         { label: "進場條件", text: "多頭趨勢不變、股價在 MA20 之上且 MA20 向上，收盤突破 MA5 ＋ 收盤突破前一日最高點。" },
@@ -1597,7 +1816,8 @@ window.COURSE_DATA = {
     },
     {
       id: "cs-indicators",
-      title: "四、MACD 與 KD 指標共振口訣",
+      tier: "advanced",
+      title: "進階四、MACD 與 KD 指標共振口訣",
       slides: "講義 8-7 ~ 9-36",
       items: [
         { label: "MACD（長方向）", text: "建議參數 10-20-9。0 軸之上只做多、0 軸之下只做空；多頭紅柱縮短要回檔、綠柱縮短要上漲。交叉常落後，不單獨做短線進出。" },
@@ -1607,7 +1827,8 @@ window.COURSE_DATA = {
     },
     {
       id: "cs-mantras",
-      title: "五、11 大實戰經驗口訣總覽",
+      tier: "advanced",
+      title: "進階五、11 大實戰經驗口訣總覽",
       slides: "講義 10-1 ~ 11-25",
       items: [
         { label: "量價與消息（1~4）", text: "①多頭高檔大量不漲要回檔 ②上漲遇壓大量不漲要回檔 ③空頭低檔大量不跌要反彈 ④多頭利多不漲主力出貨做頭；空頭利空不跌主力進場築底。" },
@@ -1617,7 +1838,8 @@ window.COURSE_DATA = {
     },
     {
       id: "cs-mindset",
-      title: "六、資金控管鐵律與『等・忍・穩』修行",
+      tier: "advanced",
+      title: "進階六、資金控管鐵律與『等・忍・穩』修行",
       slides: "講義 12-38 ~ 13-16",
       items: [
         { label: "21% 勝率模組", text: "全年 14 次（月均 1.17 次）× 50% 勝率 × 停損 5% × 停利 8% ＝ 年獲利 21%（不需頻繁交易，關鍵在紀律）。" },

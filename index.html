@@ -277,12 +277,19 @@
         <section class="view" id="view-handbook">
           <div class="page-head">
             <div>
-              <h1>實戰速查手冊・個人筆記與備份</h1>
-              <p class="subtitle">濃縮自進階班 385 頁講義的 6 大高頻規則卡，並彙整你所有的課堂個人筆記與進度備份。</p>
+              <h1>圖文講義・實戰速查手冊與筆記</h1>
+              <p class="subtitle">完整收錄基礎班 6 大 SVG 圖文重點講義與進階班 6 大高頻實戰速查卡，並彙整個人筆記與雲端同步。</p>
             </div>
           </div>
 
-          <h2 class="sub-section-title">技術分析 6 大核心速查卡</h2>
+          <div class="section-head" style="margin-top: 8px;">
+            <h2 style="margin:0;">技術分析 12 大核心重點卡</h2>
+            <div class="filter-group" id="handbookTierFilter">
+              <button class="chip active" data-tier="all">全部 (12)</button>
+              <button class="chip" data-tier="basic">📘 基礎班圖文講義 (6)</button>
+              <button class="chip" data-tier="advanced">📕 進階班實戰速查 (6)</button>
+            </div>
+          </div>
           <div class="cheat-grid" id="cheatSheetGrid"></div>
 
           <div class="section-head" style="margin-top: 2rem;">
@@ -337,6 +344,7 @@
             <div class="player-links">
               <a class="btn-secondary btn-xs" id="modalDriveOpenLink" target="_blank" rel="noopener">↗ Google Drive 新分頁觀看（支援倍速）</a>
               <a class="btn-secondary btn-xs" id="modalHandoutLink" target="_blank" rel="noopener" hidden>📄 開啟講義 PDF</a>
+              <button class="btn-secondary btn-xs" id="modalBasicHandoutBtn" type="button" hidden>📘 查看本課圖文講義</button>
             </div>
           </div>
 
