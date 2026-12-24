@@ -3,6 +3,9 @@
 
   const DATA = window.COURSE_DATA;
   const STORAGE_KEY = "ta_study_hub_v1";
+  const SYNC_STORAGE_KEY = "ta_study_hub_sync_v1";
+  const GIST_FILENAME = "ta-study-progress.json";
+  const GIST_DESCRIPTION = "Tech Analysis Study Hub - Private Cloud Progress Sync";
 
   const defaultState = () => ({
     completedLessons: {}, // { lessonId: isoDate }
@@ -17,10 +20,25 @@
     },
     studyLogs: {},        // { "YYYY-MM-DD": minutes }
     theme: "light",
-    openWeeks: [1]        // expanded weeks in accordion
+    openWeeks: [1],       // expanded weeks in accordion
+    updatedAt: null       // ISO timestamp for cross-device sync
+  });
+
+  const defaultSyncConfig = () => ({
+    token: "",
+    gistId: "",
+    gistUrl: "",
+    username: "",
+    autoSync: true,
+    lastSyncedAt: null
   });
 
   let state = loadState();
+  let syncConfig = loadSyncConfig();
+  let syncUiState = { status: syncConfig.token ? "synced" : "idle", message: "" };
+  let autoPushTimer = null;
+  let syncInFlight = false;
+  let lastAutoPullMs = 0;
   let currentView = "dashboard";
   let weekFilter = "all";
   let courseFilters = { module: "all", status: "all", query: "" };
@@ -74,11 +92,36 @@
     }
   }
 
-  function saveState() {
+  function loadSyncConfig() {
+    try {
+      const raw = localStorage.getItem(SYNC_STORAGE_KEY);
+      if (!raw) return defaultSyncConfig();
+      return { ...defaultSyncConfig(), ...JSON.parse(raw) };
+    } catch {
+      return defaultSyncConfig();
+    }
+  }
+
+  function saveSyncConfig() {
+    try {
+      localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(syncConfig));
+    } catch {
+      // ignore storage error
+    }
+  }
+
+  function saveState(opts = {}) {
+    const { triggerSync = true, touchTimestamp = true } = opts;
+    if (touchTimestamp) {
+      state.updatedAt = new Date().toISOString();
+    }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       showToast("本機儲存空間已滿，建議先匯出備份。");
+    }
+    if (triggerSync && syncConfig.token && syncConfig.autoSync) {
+      scheduleAutoPush();
     }
   }
 
@@ -939,6 +982,474 @@
     reader.readAsText(file);
   }
 
+  // ==================== GitHub Private Gist Cloud Sync ====================
+  function formatTimeShort(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "";
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mm = String(d.getMinutes()).padStart(2, "0");
+    return `${hh}:${mm}`;
+  }
+
+  function hasUserProgress(st) {
+    if (!st) return false;
+    return (
+      Object.keys(st.completedLessons || {}).length > 0 ||
+      Object.keys(st.completedReviews || {}).length > 0 ||
+      Object.keys(st.starredLessons || {}).length > 0 ||
+      Object.values(st.notes || {}).some((v) => String(v || "").trim().length > 0) ||
+      (st.quizStats && st.quizStats.totalAnswered > 0) ||
+      Object.keys(st.studyLogs || {}).length > 0
+    );
+  }
+
+  function normalizeState(raw) {
+    return {
+      ...defaultState(),
+      ...(raw || {}),
+      quizStats: {
+        ...defaultState().quizStats,
+        ...((raw && raw.quizStats) || {})
+      }
+    };
+  }
+
+  function mergeStates(localSt, cloudSt) {
+    const localHas = hasUserProgress(localSt);
+    const cloudHas = hasUserProgress(cloudSt);
+    if (!localHas && cloudHas) return normalizeState(cloudSt);
+    if (localHas && !cloudHas) return normalizeState(localSt);
+
+    const localTime = localSt.updatedAt ? Date.parse(localSt.updatedAt) : 0;
+    const cloudTime = cloudSt.updatedAt ? Date.parse(cloudSt.updatedAt) : 0;
+    const primary = cloudTime >= localTime ? cloudSt : localSt;
+    const secondary = cloudTime >= localTime ? localSt : cloudSt;
+
+    const mergedNotes = { ...(secondary.notes || {}), ...(primary.notes || {}) };
+    Object.keys(secondary.notes || {}).forEach((k) => {
+      const pVal = String((primary.notes && primary.notes[k]) || "").trim();
+      const sVal = String((secondary.notes && secondary.notes[k]) || "").trim();
+      if (!pVal && sVal) mergedNotes[k] = secondary.notes[k];
+    });
+
+    const mergedBest = { ...(secondary.quizStats.bestByCategory || {}) };
+    Object.entries(primary.quizStats.bestByCategory || {}).forEach(([k, val]) => {
+      if (!mergedBest[k] || val.pct >= mergedBest[k].pct) mergedBest[k] = val;
+    });
+
+    const mergedLogs = { ...(secondary.studyLogs || {}) };
+    Object.entries(primary.studyLogs || {}).forEach(([day, mins]) => {
+      mergedLogs[day] = Math.max(Number(mergedLogs[day] || 0), Number(mins || 0));
+    });
+
+    return normalizeState({
+      completedLessons: { ...(secondary.completedLessons || {}), ...(primary.completedLessons || {}) },
+      completedReviews: { ...(secondary.completedReviews || {}), ...(primary.completedReviews || {}) },
+      starredLessons: { ...(secondary.starredLessons || {}), ...(primary.starredLessons || {}) },
+      notes: mergedNotes,
+      quizStats: {
+        bestByCategory: mergedBest,
+        wrongIds: Array.from(new Set([...(primary.quizStats.wrongIds || [])])),
+        totalAnswered: Math.max(primary.quizStats.totalAnswered || 0, secondary.quizStats.totalAnswered || 0),
+        totalCorrect: Math.max(primary.quizStats.totalCorrect || 0, secondary.quizStats.totalCorrect || 0)
+      },
+      studyLogs: mergedLogs,
+      theme: localSt.theme || primary.theme || "light",
+      openWeeks: localSt.openWeeks || primary.openWeeks || [1],
+      updatedAt: new Date().toISOString()
+    });
+  }
+
+  async function githubFetch(url, options, token) {
+    const res = await fetch(url, {
+      ...options,
+      cache: "no-store",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+        ...(options && options.body ? { "Content-Type": "application/json" } : {}),
+        ...((options && options.headers) || {})
+      }
+    });
+    if (res.status === 401) {
+      throw new Error("Token 無效或已過期，請重新產生並貼入。");
+    }
+    if (res.status === 403) {
+      throw new Error("權限不足或超過 API 頻率限制，請確認 Token 已勾選 gist 權限。");
+    }
+    if (!res.ok) {
+      let detail = "";
+      try {
+        const errJson = await res.json();
+        detail = errJson && errJson.message ? `：${errJson.message}` : "";
+      } catch {
+        // ignore
+      }
+      throw new Error(`GitHub 同步失敗 (${res.status})${detail}`);
+    }
+    return res.json();
+  }
+
+  async function verifyGitHubUser(token) {
+    const user = await githubFetch("https://api.github.com/user", { method: "GET" }, token);
+    return user && user.login ? user.login : "";
+  }
+
+  async function findExistingGist(token) {
+    if (syncConfig.gistId) {
+      try {
+        const direct = await githubFetch(`https://api.github.com/gists/${syncConfig.gistId}`, { method: "GET" }, token);
+        if (direct && direct.files && direct.files[GIST_FILENAME]) {
+          return direct;
+        }
+      } catch {
+        // fall through to search
+      }
+    }
+
+    const list = await githubFetch("https://api.github.com/gists?per_page=100", { method: "GET" }, token);
+    if (Array.isArray(list)) {
+      const match = list.find((g) => g && g.files && g.files[GIST_FILENAME]);
+      if (match) {
+        return githubFetch(`https://api.github.com/gists/${match.id}`, { method: "GET" }, token);
+      }
+    }
+    return null;
+  }
+
+  async function createPrivateGist(token, payloadObj) {
+    return githubFetch(
+      "https://api.github.com/gists",
+      {
+        method: "POST",
+        body: JSON.stringify({
+          description: GIST_DESCRIPTION,
+          public: false,
+          files: {
+            [GIST_FILENAME]: {
+              content: JSON.stringify(payloadObj, null, 2)
+            }
+          }
+        })
+      },
+      token
+    );
+  }
+
+  async function updatePrivateGist(token, gistId, payloadObj) {
+    return githubFetch(
+      `https://api.github.com/gists/${gistId}`,
+      {
+        method: "PATCH",
+        body: JSON.stringify({
+          description: GIST_DESCRIPTION,
+          files: {
+            [GIST_FILENAME]: {
+              content: JSON.stringify(payloadObj, null, 2)
+            }
+          }
+        })
+      },
+      token
+    );
+  }
+
+  function parseGistState(gist) {
+    const file = gist && gist.files && gist.files[GIST_FILENAME];
+    if (!file || !file.content) return null;
+    try {
+      return normalizeState(JSON.parse(file.content));
+    } catch {
+      return null;
+    }
+  }
+
+  function setSyncUi(status, message = "") {
+    syncUiState = { status, message };
+    renderSyncUI();
+  }
+
+  function renderSyncUI() {
+    const dot = $("sidebarSyncDot");
+    const label = $("sidebarSyncLabel");
+    const dashBtn = $("dashSyncBtn");
+    const mobileBtn = $("mobileSyncBtn");
+
+    const connected = Boolean(syncConfig.token && syncConfig.gistId);
+    const timeTxt = formatTimeShort(syncConfig.lastSyncedAt);
+
+    dot.className = "sync-dot";
+    if (!syncConfig.token) {
+      label.textContent = "設定雲端同步";
+      dashBtn.textContent = "☁️ 設定雲端同步";
+      mobileBtn.title = "設定雲端同步";
+    } else if (syncUiState.status === "syncing") {
+      dot.classList.add("syncing");
+      label.textContent = "雲端同步中...";
+      dashBtn.textContent = "☁️ 同步中...";
+    } else if (syncUiState.status === "error") {
+      dot.classList.add("error");
+      label.textContent = "同步失敗（點此檢視）";
+      dashBtn.textContent = "⚠️ 同步失敗";
+    } else if (connected) {
+      dot.classList.add("synced");
+      label.textContent = timeTxt ? `已雲端同步（${timeTxt}）` : "已連結雲端同步";
+      dashBtn.textContent = timeTxt ? `☁️ 已同步 ${timeTxt}` : "☁️ 已雲端同步";
+    } else {
+      label.textContent = "設定雲端同步";
+      dashBtn.textContent = "☁️ 設定雲端同步";
+    }
+
+    // Update modal content if open or ready
+    const banner = $("syncStatusBanner");
+    const titleEl = $("syncBannerTitle");
+    const descEl = $("syncBannerDesc");
+    const gistLink = $("syncGistLink");
+    const setupActions = $("syncSetupActions");
+    const connectedActions = $("syncConnectedActions");
+    const guideBox = $("syncGuideBox");
+
+    banner.className = "sync-banner";
+    if (syncUiState.status === "error") {
+      banner.classList.add("is-error");
+      titleEl.textContent = "⚠️ 雲端同步發生錯誤";
+      descEl.textContent = syncUiState.message || "請檢查網路或 GitHub Token 權限。";
+    } else if (connected) {
+      banner.classList.add("is-synced");
+      titleEl.textContent = `✓ 已連結 GitHub 私人存檔${syncConfig.username ? `（@${syncConfig.username}）` : ""}`;
+      descEl.textContent = syncConfig.lastSyncedAt
+        ? `上次同步時間：${new Date(syncConfig.lastSyncedAt).toLocaleString("zh-TW")}。在其他裝置貼入同一把 Token 即可自動同步。`
+        : "已連結你的私人 Secret Gist。";
+    } else {
+      titleEl.textContent = "尚未連結雲端存檔";
+      descEl.textContent = "設定一次後，每次打勾完成、寫筆記或作測驗都會自動存入你的 GitHub 私人（Secret）Gist，換手機或別台電腦也能自動同步。";
+    }
+
+    if (connected && syncConfig.gistUrl) {
+      gistLink.href = syncConfig.gistUrl;
+      gistLink.hidden = false;
+    } else {
+      gistLink.hidden = true;
+    }
+
+    setupActions.hidden = connected;
+    connectedActions.hidden = !connected;
+    guideBox.hidden = connected;
+    $("syncAutoCheckbox").checked = syncConfig.autoSync !== false;
+  }
+
+  function openSyncModal() {
+    $("syncTokenInput").value = syncConfig.token || "";
+    $("syncTokenInput").type = "password";
+    $("syncToggleTokenVisBtn").textContent = "顯示";
+    renderSyncUI();
+    $("syncModal").hidden = false;
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeSyncModal() {
+    $("syncModal").hidden = true;
+    if ($("lessonModal").hidden) {
+      document.body.style.overflow = "";
+    }
+  }
+
+  function applyCloudStateToUI(nextState) {
+    state = normalizeState(nextState);
+    saveState({ triggerSync: false, touchTimestamp: false });
+    applyTheme();
+    switchView(currentView);
+  }
+
+  function scheduleAutoPush() {
+    clearTimeout(autoPushTimer);
+    autoPushTimer = setTimeout(() => {
+      pushToCloud({ silent: true });
+    }, 1200);
+  }
+
+  async function connectAndSync(rawToken) {
+    const token = String(rawToken || "").trim();
+    if (!token) {
+      showToast("請先貼入 GitHub Personal Access Token");
+      return;
+    }
+    if (syncInFlight) return;
+    syncInFlight = true;
+    setSyncUi("syncing");
+
+    try {
+      const username = await verifyGitHubUser(token);
+      syncConfig.token = token;
+      syncConfig.username = username;
+
+      let gist = await findExistingGist(token);
+      if (gist) {
+        const cloudSt = parseGistState(gist);
+        syncConfig.gistId = gist.id;
+        syncConfig.gistUrl = gist.html_url || `https://gist.github.com/${gist.id}`;
+        if (cloudSt) {
+          const merged = mergeStates(state, cloudSt);
+          state = merged;
+          saveState({ triggerSync: false, touchTimestamp: false });
+          await updatePrivateGist(token, gist.id, state);
+          applyTheme();
+          switchView(currentView);
+        } else {
+          await updatePrivateGist(token, gist.id, state);
+        }
+        showToast("☁️ 已找到既有私人存檔並完成智慧同步！");
+      } else {
+        if (!state.updatedAt) state.updatedAt = new Date().toISOString();
+        gist = await createPrivateGist(token, state);
+        syncConfig.gistId = gist.id;
+        syncConfig.gistUrl = gist.html_url || `https://gist.github.com/${gist.id}`;
+        showToast("☁️ 已建立私人雲端 Gist 並完成首次備份！");
+      }
+
+      syncConfig.lastSyncedAt = new Date().toISOString();
+      saveSyncConfig();
+      setSyncUi("synced");
+    } catch (err) {
+      setSyncUi("error", err.message || "連線失敗");
+      showToast(err.message || "雲端連線失敗");
+    } finally {
+      syncInFlight = false;
+    }
+  }
+
+  async function pushToCloud(opts = {}) {
+    const { silent = false } = opts;
+    if (!syncConfig.token) return;
+    if (syncInFlight) return;
+    syncInFlight = true;
+    setSyncUi("syncing");
+
+    try {
+      if (!syncConfig.gistId) {
+        const existing = await findExistingGist(syncConfig.token);
+        if (existing) {
+          syncConfig.gistId = existing.id;
+          syncConfig.gistUrl = existing.html_url || `https://gist.github.com/${existing.id}`;
+        } else {
+          const created = await createPrivateGist(syncConfig.token, state);
+          syncConfig.gistId = created.id;
+          syncConfig.gistUrl = created.html_url || `https://gist.github.com/${created.id}`;
+        }
+      }
+      await updatePrivateGist(syncConfig.token, syncConfig.gistId, state);
+      syncConfig.lastSyncedAt = new Date().toISOString();
+      saveSyncConfig();
+      setSyncUi("synced");
+      if (!silent) showToast("☁️ 已將本機進度推送至雲端！");
+    } catch (err) {
+      setSyncUi("error", err.message || "推送失敗");
+      if (!silent) showToast(err.message || "雲端推送失敗");
+    } finally {
+      syncInFlight = false;
+    }
+  }
+
+  async function pullFromCloud(opts = {}) {
+    const { forceOverwrite = false, silent = false } = opts;
+    if (!syncConfig.token) return;
+    if (syncInFlight) return;
+    syncInFlight = true;
+    setSyncUi("syncing");
+
+    try {
+      const gist = await findExistingGist(syncConfig.token);
+      if (!gist) {
+        if (!silent) showToast("雲端尚未找到存檔，請先推送本機進度。");
+        setSyncUi("idle");
+        return;
+      }
+      syncConfig.gistId = gist.id;
+      syncConfig.gistUrl = gist.html_url || `https://gist.github.com/${gist.id}`;
+      const cloudSt = parseGistState(gist);
+
+      if (!cloudSt) {
+        if (!silent) showToast("雲端存檔內容為空。");
+        setSyncUi("synced");
+        return;
+      }
+
+      const localTime = state.updatedAt ? Date.parse(state.updatedAt) : 0;
+      const cloudTime = cloudSt.updatedAt ? Date.parse(cloudSt.updatedAt) : 0;
+
+      if (forceOverwrite || !hasUserProgress(state) || cloudTime > localTime) {
+        applyCloudStateToUI(cloudSt);
+        if (!silent) showToast("☁️ 已從雲端同步最新進度！");
+      } else if (localTime > cloudTime && hasUserProgress(state)) {
+        await updatePrivateGist(syncConfig.token, syncConfig.gistId, state);
+        if (!silent) showToast("☁️ 本機較新，已自動推送更新至雲端！");
+      } else if (!silent) {
+        showToast("☁️ 本機與雲端已經是最新同步狀態！");
+      }
+
+      syncConfig.lastSyncedAt = new Date().toISOString();
+      lastAutoPullMs = Date.now();
+      saveSyncConfig();
+      setSyncUi("synced");
+    } catch (err) {
+      setSyncUi("error", err.message || "拉取失敗");
+      if (!silent) showToast(err.message || "雲端拉取失敗");
+    } finally {
+      syncInFlight = false;
+    }
+  }
+
+  async function smartSyncNow() {
+    if (!syncConfig.token) return;
+    if (syncInFlight) return;
+    syncInFlight = true;
+    setSyncUi("syncing");
+
+    try {
+      let gist = await findExistingGist(syncConfig.token);
+      if (gist) {
+        const cloudSt = parseGistState(gist);
+        syncConfig.gistId = gist.id;
+        syncConfig.gistUrl = gist.html_url || `https://gist.github.com/${gist.id}`;
+        if (cloudSt) {
+          state = mergeStates(state, cloudSt);
+          saveState({ triggerSync: false, touchTimestamp: false });
+          applyTheme();
+          switchView(currentView);
+        }
+        await updatePrivateGist(syncConfig.token, gist.id, state);
+      } else {
+        gist = await createPrivateGist(syncConfig.token, state);
+        syncConfig.gistId = gist.id;
+        syncConfig.gistUrl = gist.html_url || `https://gist.github.com/${gist.id}`;
+      }
+      syncConfig.lastSyncedAt = new Date().toISOString();
+      lastAutoPullMs = Date.now();
+      saveSyncConfig();
+      setSyncUi("synced");
+      showToast("☁️ 智慧合併同步完成！");
+    } catch (err) {
+      setSyncUi("error", err.message || "同步失敗");
+      showToast(err.message || "智慧同步失敗");
+    } finally {
+      syncInFlight = false;
+    }
+  }
+
+  function disconnectCloudSync() {
+    if (!window.confirm("確定要解除這台裝置的雲端連結嗎？（不會刪除 GitHub 雲端上的私人存檔，本機進度也會保留）")) {
+      return;
+    }
+    clearTimeout(autoPushTimer);
+    syncConfig = defaultSyncConfig();
+    saveSyncConfig();
+    $("syncTokenInput").value = "";
+    setSyncUi("idle");
+    showToast("已解除此裝置的雲端同步連結");
+  }
+
   // ==================== Event Wiring & Init ====================
   function init() {
     // External Drive links
@@ -1008,7 +1519,10 @@
       if (e.target === $("lessonModal")) closeLessonModal();
     });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && !$("lessonModal").hidden) closeLessonModal();
+      if (e.key === "Escape") {
+        if (!$("syncModal").hidden) closeSyncModal();
+        else if (!$("lessonModal").hidden) closeLessonModal();
+      }
     });
     $("modalToggleDoneBtn").addEventListener("click", () => {
       if (activeModalLessonId) toggleLessonComplete(activeModalLessonId);
@@ -1082,8 +1596,63 @@
       }
     });
 
+    // Cloud sync controls
+    $("sidebarSyncBtn").addEventListener("click", openSyncModal);
+    $("mobileSyncBtn").addEventListener("click", openSyncModal);
+    $("dashSyncBtn").addEventListener("click", openSyncModal);
+    $("handbookSyncBtn").addEventListener("click", openSyncModal);
+    $("syncCloseBtn").addEventListener("click", closeSyncModal);
+    $("syncModal").addEventListener("click", (e) => {
+      if (e.target === $("syncModal")) closeSyncModal();
+    });
+    $("syncToggleTokenVisBtn").addEventListener("click", () => {
+      const inp = $("syncTokenInput");
+      const show = inp.type === "password";
+      inp.type = show ? "text" : "password";
+      $("syncToggleTokenVisBtn").textContent = show ? "隱藏" : "顯示";
+    });
+    $("syncAutoCheckbox").addEventListener("change", (e) => {
+      syncConfig.autoSync = e.target.checked;
+      saveSyncConfig();
+      showToast(syncConfig.autoSync ? "已開啟自動雲端同步" : "已改為手動雲端同步");
+    });
+    $("syncConnectBtn").addEventListener("click", () => {
+      connectAndSync($("syncTokenInput").value);
+    });
+    $("syncNowBtn").addEventListener("click", () => {
+      const inpVal = $("syncTokenInput").value.trim();
+      if (inpVal && inpVal !== syncConfig.token) {
+        connectAndSync(inpVal);
+      } else {
+        smartSyncNow();
+      }
+    });
+    $("syncPullBtn").addEventListener("click", () => {
+      if (window.confirm("確定要從雲端拉取並覆蓋這台裝置目前的進度嗎？")) {
+        pullFromCloud({ forceOverwrite: true, silent: false });
+      }
+    });
+    $("syncPushBtn").addEventListener("click", () => {
+      if (window.confirm("確定要用這台裝置目前的進度覆蓋雲端存檔嗎？")) {
+        pushToCloud({ silent: false });
+      }
+    });
+    $("syncDisconnectBtn").addEventListener("click", disconnectCloudSync);
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && syncConfig.token && syncConfig.autoSync) {
+        if (Date.now() - lastAutoPullMs > 30000) {
+          pullFromCloud({ forceOverwrite: false, silent: true });
+        }
+      }
+    });
+
     // Initial render
+    renderSyncUI();
     renderDashboard();
+    if (syncConfig.token && syncConfig.autoSync) {
+      pullFromCloud({ forceOverwrite: false, silent: true });
+    }
   }
 
   document.addEventListener("DOMContentLoaded", init);

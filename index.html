@@ -64,6 +64,10 @@
       </div>
 
       <div class="sidebar-footer">
+        <button class="sync-status-btn" id="sidebarSyncBtn" title="設定或檢視 GitHub 私人雲端同步">
+          <span class="sync-dot" id="sidebarSyncDot"></span>
+          <span class="sync-label" id="sidebarSyncLabel">設定雲端同步</span>
+        </button>
         <button class="btn-ghost btn-sm" id="themeToggleBtn" title="切換淺色／深色模式">🌙 夜間模式</button>
       </div>
     </aside>
@@ -74,7 +78,10 @@
       <header class="mobile-header">
         <button class="icon-btn" id="mobileMenuBtn" aria-label="開啟選單">☰</button>
         <span class="mobile-title">技術分析個人學習室</span>
-        <button class="icon-btn" id="mobileThemeBtn" aria-label="切換深色模式">🌙</button>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="icon-btn" id="mobileSyncBtn" aria-label="雲端同步設定" title="雲端同步">☁️</button>
+          <button class="icon-btn" id="mobileThemeBtn" aria-label="切換深色模式">🌙</button>
+        </div>
       </header>
 
       <main class="main-content">
@@ -86,6 +93,7 @@
               <p class="subtitle">每天 ≤ 1 小時・每週約 5 小時（4 天看課＋1 天復盤）｜已有基礎・加強印象與系統串聯</p>
             </div>
             <div class="head-actions">
+              <button class="btn-secondary btn-sm" id="dashSyncBtn">☁️ 雲端同步</button>
               <button class="btn-primary" id="continueNextBtn">▶ 繼續下一堂課</button>
             </div>
           </div>
@@ -288,10 +296,11 @@
 
           <div class="card backup-card">
             <div>
-              <h3>學習資料備份與還原</h3>
-              <p class="subtitle">你的完成進度、筆記、測驗成績與錯題本皆自動保存在本機瀏覽器中。建議定期匯出 JSON 備份，換電腦或清除瀏覽器資料也不怕遺失。</p>
+              <h3>☁️ 雲端同步與本機備份</h3>
+              <p class="subtitle">連結你的 GitHub 私人 Gist 後，所有打勾進度、個人筆記、測驗成績與錯題本都會自動同步到雲端，跨電腦與手機無縫接續！</p>
             </div>
             <div class="backup-actions">
+              <button class="btn-primary btn-sm" id="handbookSyncBtn">☁️ 設定／管理雲端同步</button>
               <button class="btn-secondary btn-sm" id="exportBackupBtn">⬇ 匯出進度備份 (.json)</button>
               <label class="btn-secondary btn-sm file-btn">
                 ⬆ 匯入進度還原
@@ -363,6 +372,75 @@
             <textarea id="modalNoteInput" rows="8" placeholder="記錄這一課的心得、看盤軟體復盤觀察、或特別想記住的口訣與停損規則..."></textarea>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== GitHub 私人 Gist 雲端同步 Modal ==================== -->
+  <div class="modal-backdrop" id="syncModal" hidden aria-modal="true" role="dialog">
+    <div class="modal-sheet modal-sheet-sm">
+      <div class="modal-header">
+        <div class="modal-title-wrap">
+          <span class="pill">☁️ 跨裝置同步</span>
+          <h2>GitHub 私人雲端同步設定</h2>
+        </div>
+        <div class="modal-header-actions">
+          <button class="icon-btn" id="syncCloseBtn" aria-label="關閉">✕</button>
+        </div>
+      </div>
+
+      <div class="sync-modal-body">
+        <div class="sync-banner" id="syncStatusBanner">
+          <strong id="syncBannerTitle">尚未連結雲端存檔</strong>
+          <p id="syncBannerDesc">設定一次後，每次打勾完成、寫筆記或作測驗都會自動存入你的 GitHub 私人（Secret）Gist，換手機或別台電腦也能自動同步。</p>
+          <a id="syncGistLink" class="sync-gist-link" target="_blank" rel="noopener" hidden>↗ 在 GitHub 檢視我的私人存檔 Gist</a>
+        </div>
+
+        <div class="sync-steps-box" id="syncGuideBox">
+          <div class="sync-step">
+            <span class="sync-step-num">1</span>
+            <div>
+              <strong>取得僅含 <code>gist</code> 權限的個人 Token</strong>
+              <p>點擊下方按鈕會自動勾選最小權限（僅限 <code>gist</code>，不會碰任何程式碼倉庫），往下捲按綠色 <strong>Generate token</strong> 後複製以 <code>ghp_</code> 開頭的字串。</p>
+              <a class="btn-secondary btn-xs" href="https://github.com/settings/tokens/new?scopes=gist&description=Study-Hub-Cloud-Sync" target="_blank" rel="noopener">↗ 前往 GitHub 產生 Token（已預選 gist 權限）</a>
+            </div>
+          </div>
+          <div class="sync-step">
+            <span class="sync-step-num">2</span>
+            <div>
+              <strong>貼上 Token 並連結（系統會自動尋找或建立私人 Gist）</strong>
+              <p>換到第二台裝置（例如手機）時，只要貼入<strong>同一把 Token</strong>，系統就會自動找到你的私人存檔並拉回全部進度！</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="sync-form-group">
+          <label for="syncTokenInput"><strong>GitHub Personal Access Token（僅需 <code>gist</code> 權限）</strong></label>
+          <div class="token-input-row">
+            <input type="password" id="syncTokenInput" class="search-input" style="flex:1;min-width:0;" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false" />
+            <button class="btn-secondary btn-sm" id="syncToggleTokenVisBtn" type="button">顯示</button>
+          </div>
+        </div>
+
+        <label class="sync-auto-row">
+          <input type="checkbox" class="check-box" id="syncAutoCheckbox" checked />
+          <span>每次修改進度、筆記或測驗後自動同步到雲端（建議開啟）</span>
+        </label>
+
+        <div class="sync-primary-actions" id="syncSetupActions">
+          <button class="btn-primary" id="syncConnectBtn">☁️ 連結並立即同步</button>
+        </div>
+
+        <div class="sync-connected-actions" id="syncConnectedActions" hidden>
+          <button class="btn-primary btn-sm" id="syncNowBtn">🔄 立即智慧同步</button>
+          <button class="btn-secondary btn-sm" id="syncPullBtn">⬇ 從雲端拉取覆蓋</button>
+          <button class="btn-secondary btn-sm" id="syncPushBtn">⬆ 強制推送本機</button>
+          <button class="btn-danger-ghost btn-sm" id="syncDisconnectBtn">🔌 解除此裝置連結</button>
+        </div>
+
+        <p class="sync-security-note">
+          🔒 <strong>安全保證</strong>：Token 只保存在你目前這台裝置的瀏覽器本機空間，絕不會寫入網頁原始碼或公開專案；存檔則建立在你的 <strong>Secret（私人）Gist</strong> 中。
+        </p>
       </div>
     </div>
   </div>
